@@ -68,7 +68,9 @@ export function simulateClass(seed, n, M = MODEL) {
 
 // Sanity check of the instrument against the simulation's own ground truth.
 // twoTier: flag every tagged reason a student picked, ignoring confidence (a two-tier test).
-export function evaluate(sim, { twoTier = false } = {}) {
+// confirmedOnly: flag only ideas held with confidence and chosen on a second question too.
+// only: score these tags only (default all).
+export function evaluate(sim, { twoTier = false, confirmedOnly = false, only = Object.keys(TAGS) } = {}) {
   let correctAnswers = 0, correctButWrongReason = 0, tp = 0, fp = 0, fn = 0;
   let sumAnswer = 0, sumReason = 0;
   for (const { student, answers } of sim) {
@@ -81,8 +83,8 @@ export function evaluate(sim, { twoTier = false } = {}) {
       }
     }
     // A tag is flagged when the student chose a reason with that tag at high confidence.
-    const flagged = twoTier ? new Set(p.rows.filter((x) => x.tag).map((x) => x.tag)) : new Set(Object.keys(p.held));
-    for (const t of Object.keys(TAGS)) {
+    const flagged = twoTier ? new Set(p.rows.filter((x) => x.tag).map((x) => x.tag)) : new Set(confirmedOnly ? p.confirmed : Object.keys(p.held));
+    for (const t of only) {
       const truth = student.held.includes(t);
       if (truth && flagged.has(t)) tp++;
       else if (!truth && flagged.has(t)) fp++;

@@ -86,7 +86,7 @@ export const ITEMS = [
     reasons: [
       { text: "With no force along the ice, nothing changes its speed.", tag: null, fits: 1 },
       { text: "The force from the stick stays inside the puck and keeps it moving at the same speed.", tag: "impetus", fits: 1 },
-      { text: "The force from the stick gradually runs out.", tag: "impetus", fits: 0 },
+      { text: "The force from the stick gradually runs out, so the puck slows.", tag: "impetus", fits: 0 },
       { text: "Moving things naturally slow down, even when nothing acts on them.", tag: "forceVelocity", fits: 0 },
     ],
     correctReason: 0,
@@ -154,8 +154,8 @@ export const ITEMS = [
     answers: ["The cable's force is bigger", "They are equal", "The cable's force is smaller"],
     correct: 1,
     reasons: [
-      { text: "Steady speed means no acceleration, so the forces balance.", tag: null, fits: 1 },
-      { text: "The cable force always equals the weight, whether the elevator is speeding up or not.", tag: "balance", fits: 1 },
+      { text: "Steady speed means no acceleration, so the up and down forces balance.", tag: null, fits: 1 },
+      { text: "The cable force always equals the weight, even when speeding up.", tag: "balance", fits: 1 },
       { text: "It is moving up, so the upward force has to win.", tag: "forceVelocity", fits: 0 },
     ],
     correctReason: 0,
@@ -167,8 +167,8 @@ export const ITEMS = [
     answers: ["There is none", "About 90% as strong as on the ground", "Only about 10% as strong as on the ground"],
     correct: 1,
     reasons: [
-      { text: "They and the station are falling around Earth together; gravity keeps them in orbit.", tag: null, fits: 1 },
-      { text: "They float because the station's speed creates a real outward force on them, pushing away from Earth, that cancels gravity.", tag: "centrifugal", fits: 1 },
+      { text: "They and the station are falling around Earth together; gravity is what keeps them in orbit.", tag: null, fits: 1 },
+      { text: "The station's speed makes a real outward force on them that cancels gravity.", tag: "centrifugal", fits: 1 },
       { text: "They are far enough away that most of Earth's pull is gone.", tag: "spaceGravity", fits: 2 },
       { text: "Space has no air, and without air there is no gravity.", tag: "spaceGravity", fits: 0 },
     ],
@@ -183,7 +183,7 @@ export const ITEMS = [
     reasons: [
       { text: "A steady force keeps adding speed at a steady rate.", tag: null, fits: 1 },
       { text: "The push builds up inside the cart, so it goes faster and faster.", tag: "impetus", fits: 1 },
-      { text: "A constant force produces a constant speed.", tag: "forceVelocity", fits: 0 },
+      { text: "A constant force produces a constant speed, not a rising one.", tag: "forceVelocity", fits: 0 },
       { text: "It speeds up until it is moving as fast as the push can go.", tag: "forceVelocity", fits: 2 },
     ],
     correctReason: 0,
@@ -191,6 +191,8 @@ export const ITEMS = [
 ];
 
 export const OWN_MAX = 200;
+// Ideas offered on two or more questions; only these can be confirmed by a second question.
+export const CHECKABLE = Object.keys(TAGS).filter((t) => ITEMS.filter((it) => it.reasons.some((x) => x.tag === t)).length >= 2);
 export const ITEM_BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 
 export const CATEGORIES = {
@@ -226,11 +228,18 @@ export function profile(answers) {
     return { ...x, item, cat, tag };
   });
   const n = rows.length || 1;
+  // Own-words reasons are read by the teacher, not scored, so they leave the reason-aware denominator.
+  const listed = rows.filter((x) => x.r !== -1).length;
   const answerOnly = rows.filter((x) => x.a === x.item.correct).length;
   const reasonAware = rows.filter((x) => x.cat === "solid" || x.cat === "fragile").length;
-  const held = {};
-  for (const x of rows) if (x.tag && x.c >= HIGH_CONFIDENCE_FROM) (held[x.tag] ||= []).push(x.item.id);
-  return { rows, answerOnly, reasonAware, total: rows.length, pctAnswer: answerOnly / n, pctReason: reasonAware / n, held };
+  const held = {}, seen = {};
+  for (const x of rows) if (x.tag) {
+    (seen[x.tag] ||= []).includes(x.item.id) || seen[x.tag].push(x.item.id);
+    if (x.c >= HIGH_CONFIDENCE_FROM) (held[x.tag] ||= []).push(x.item.id);
+  }
+  // Cross-check: a confident idea the student also chose on a second question is a pattern, not a one-off.
+  const confirmed = Object.keys(held).filter((t) => seen[t].length >= 2);
+  return { rows, answerOnly, reasonAware, total: rows.length, listed, pctAnswer: answerOnly / n, pctReason: listed ? reasonAware / listed : 0, held, seen, confirmed };
 }
 
 // Server-side shape check. Returns the clean list or null.

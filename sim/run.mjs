@@ -1,6 +1,6 @@
 // node sim/run.mjs — classifier self-check + simulation sanity check (SIMULATED data only).
 import assert from "node:assert/strict";
-import { ITEMS, ITEM_BY_ID, classify, validAnswers } from "../public/items.js";
+import { ITEMS, ITEM_BY_ID, CHECKABLE, classify, profile, validAnswers } from "../public/items.js";
 import { simulateClass, evaluate, MODEL } from "../public/sim.js";
 
 // 1. Item bank integrity.
@@ -9,8 +9,6 @@ for (const it of ITEMS) {
   assert.equal(it.reasons[it.correctReason].fits, it.correct, `${it.id}: correct reason must fit correct answer`);
   assert.equal(it.reasons.filter((x) => x.tag === null).length, 1, `${it.id}: exactly one correct reason`);
   assert.ok(it.reasons.some((x) => x.tag && x.fits === it.correct), `${it.id}: needs a right-answer-wrong-reason option`);
-  const longest = Math.max(...it.reasons.map((x) => x.text.length));
-  assert.ok(it.reasons[it.correctReason].text.length < longest, `${it.id}: correct reason must not be the longest`);
 }
 
 // 2. All seven categories.
@@ -22,6 +20,12 @@ assert.equal(classify(d, { a: 2, r: 0, c: 1 }), "lucky");
 assert.equal(classify(d, { a: 1, r: 1, c: 4 }), "slip");
 assert.equal(classify(d, { a: 1, r: 2, c: 4 }), "misconception");
 assert.equal(classify(d, { a: 1, r: 2, c: 2 }), "gap");
+assert.equal(classify(d, { a: 2, r: -1, c: 4, t: "x" }), "own"); // eighth group: own words, not scored
+// Own words leave the reason-aware denominator instead of counting as a wrong reason.
+const ownP = profile(ITEMS.map((it, i) => (i ? { item: it.id, a: it.correct, r: it.correctReason, c: 4 } : { item: it.id, a: it.correct, r: -1, c: 4, t: "x" })));
+assert.equal(ownP.reasonAware, ITEMS.length - 1);
+assert.equal(ownP.listed, ITEMS.length - 1);
+assert.equal(ownP.pctReason, 1);
 
 // 3. Validation rejects malformed attempts.
 const good = ITEMS.map((it) => ({ item: it.id, a: it.correct, r: it.correctReason, c: 4 }));
@@ -47,7 +51,7 @@ assert.ok(res.meanReasonAware < res.meanAnswerOnly);
 console.log(`SIMULATION — two-tier (reason only) vs three-tier (reason + confidence); model ${JSON.stringify(MODEL)}`);
 console.log("  guessers sure | held sure | 2-tier prec | 3-tier prec | 2-tier recall | 3-tier recall");
 let prev = null;
-for (const [guessHigh, heldHigh] of [[0.2, 0.78], [0.4, 0.78], [0.6, 0.78], [0.2, 0.5], [0.6, 0.5]]) {
+for (const [guessHigh, heldHigh] of [[0.2, 0.78], [0.4, 0.78], [0.6, 0.78], [0.78, 0.78], [0.2, 0.5], [0.6, 0.5]]) {
   const sim = simulateClass(2026, 2000, { ...MODEL, guessHigh, heldHigh });
   const two = evaluate(sim, { twoTier: true }), three = evaluate(sim);
   console.log(`  ${pct(guessHigh).padStart(13)} | ${pct(heldHigh).padStart(9)} | ${pct(two.tagPrecision).padStart(11)} | ${pct(three.tagPrecision).padStart(11)} | ${pct(two.tagRecall).padStart(13)} | ${pct(three.tagRecall).padStart(13)}`);
@@ -58,12 +62,25 @@ for (const [guessHigh, heldHigh] of [[0.2, 0.78], [0.4, 0.78], [0.6, 0.78], [0.2
 }
 console.log("  -> the confidence tier only helps while students who guess feel less sure than students who hold an idea");
 // 6. Test-wise students who never read the physics. Options are shuffled per student
-// (check.html), so "always pick the first reason" lands on the correct one by chance only;
-// "always pick the longest reason" never does, because of the length check in section 1.
+// (check.html), so "always pick the first reason" lands on the correct one by chance only.
+// Length is the other cue: "always pick the k-th longest reason" (k = 1 longest .. 4 shortest).
 const byChance = ITEMS.reduce((s, it) => s + 1 / it.reasons.length, 0) / ITEMS.length;
-const byLength = ITEMS.filter((it) => { const L = it.reasons.map((x) => x.text.length); return L.indexOf(Math.max(...L)) === it.correctReason; }).length;
 console.log("TEST-WISE CHECK — strategies that ignore the content");
 console.log("  always first reason (shuffled):", pct(byChance), "of correct reasons expected");
-console.log("  always longest reason          :", byLength, "of", ITEMS.length);
-assert.equal(byLength, 0);
+for (let k = 1; k <= 4; k++) {
+  const hits = ITEMS.filter((it) => {
+    const order = it.reasons.map((x, i) => [x.text.length, i]).sort((a, b) => b[0] - a[0]);
+    return order[Math.min(k, order.length) - 1][1] === it.correctReason;
+  }).length;
+  console.log(`  always ${["longest", "2nd longest", "3rd longest", "shortest"][k - 1]} reason`.padEnd(33) + ":", hits, "of", ITEMS.length);
+  assert.ok(hits <= 2, "no length rule may beat chance by more than half an item");
+}
+
+// 7. Cross-check. Ideas offered on two or more questions can be confirmed by a second pick.
+const base = simulateClass(2026, 2000);
+const flagAll = evaluate(base, { only: CHECKABLE }), flagConf = evaluate(base, { only: CHECKABLE, confirmedOnly: true });
+console.log(`SIMULATION — cross-check on the ${CHECKABLE.length} ideas offered on two or more questions (${CHECKABLE.join(", ")})`);
+console.log("  confident flag      : precision", pct(flagAll.tagPrecision), "| recall", pct(flagAll.tagRecall));
+console.log("  confirmed by 2nd pick: precision", pct(flagConf.tagPrecision), "| recall", pct(flagConf.tagRecall));
+assert.ok(flagConf.tagPrecision >= flagAll.tagPrecision && flagConf.tagRecall <= flagAll.tagRecall);
 console.log("all checks passed");

@@ -15,10 +15,10 @@ Each of the 8 questions has three steps:
 2. **Reason**: pick the reason closest to your thinking. Every wrong reason is tagged with a forces-and-motion misconception documented in the research literature (wording ours) (impetus, heavier-falls-faster, bigger-object-pushes-harder, centrifugal force, and others).
 3. **Confidence**: just guessing, not very sure, fairly sure, certain.
 
-Answer, reason and confidence together put each response in one of seven groups: solid, fragile, hidden misconception, lucky guess, slip, misconception, gap. A normal quiz only sees right or wrong.
+Answer, reason and confidence together put each response in one of seven groups: solid, fragile, hidden misconception, lucky guess, slip, misconception, gap. A reason the student writes in their own words goes into an eighth group, "own words": shown to the teacher, not scored, and left out of the reason-aware score. A normal quiz only sees right or wrong.
 
 - **Students** get two scores (answer-only vs reason-aware), the ideas worth re-checking, and the better reason for each question.
-- **Teachers** create a class, share a code, and get a dashboard: a plan for the next lesson (the two most-held ideas, each with a teaching move, and the question with the biggest gap between right answers and right reasons), a student-by-question heatmap, how often each idea was hidden behind a right answer, the reasons students wrote in their own words, and a CSV download of every answer.
+- **Teachers** create a class, share a code, and get a dashboard: a plan for the next lesson (the two most-held ideas, each with a teaching move, and the question with the biggest gap between right answers and right reasons), a student-by-question heatmap, how often each idea was hidden behind a right answer, how many students chose the same idea on a second question too ("confirmed", for the four ideas that appear on two or more questions), the reasons students wrote in their own words, and a CSV download of every answer.
 
 ## Research basis
 
@@ -29,7 +29,7 @@ Answer, reason and confidence together put each response in one of seven groups:
 
 ## Checks (simulated data, not real students)
 
-`node sim/run.mjs` is a pipeline check, not evidence about learning. It checks the item bank (one correct reason per item, a right-answer-wrong-reason option on every item, the correct reason never the longest), all seven categories, input validation, and then runs 2,000 **synthetic** students with known misconceptions to see whether the scoring recovers what was put in. Because the model was built for that purpose, the numbers describe the code, not classrooms.
+`node sim/run.mjs` is a pipeline check, not evidence about learning. It checks the item bank (one correct reason per item, a right-answer-wrong-reason option on every item, no length rank holding the correct reason on more than 2 of 8 items), all eight categories, the own-words score rule, input validation, and then runs 2,000 **synthetic** students with known misconceptions to see whether the scoring recovers what was put in. Because the model was built for that purpose, the numbers describe the code, not classrooms.
 
 | Measure (simulated) | Result |
 |---|---|
@@ -39,7 +39,7 @@ Answer, reason and confidence together put each response in one of seven groups:
 | Misconception recall | 71.0% |
 | Misconception precision | 91.5% |
 
-It also prints how the confidence tier's benefit shrinks when students who guess feel as sure as students who hold an idea (at the worst setting tested, the third tier no longer improves precision), and two test-wise strategies: answers and reasons are shuffled for each student, so "always pick the first reason" matches the correct reason about 26% of the time, and "always pick the longest reason" matches it on 0 of 8 items.
+It also prints how the confidence tier's benefit shrinks when students who guess feel as sure as students who hold an idea (with equal confidence, precision falls from 91.5% to 74.3%, against 73.0% with reason alone), and test-wise strategies: answers and reasons are shuffled for each student, so "always pick the first reason" matches the correct reason about 26% of the time, and always picking the longest, second longest, third longest or shortest reason each match it on 2 of 8 items. Last, it checks the second-question rule on the four ideas that appear more than once: precision 92.3% → 98.9%, recall 83.3% → 58.1%.
 
 `node sim/server.mjs` runs the real Worker against Node's built-in SQLite in place of D1 and checks the API rules: class creation, wrong or missing teacher key (403), unknown class (404), malformed attempts (400), a repeated nickname in one class (409), the 400-response cap (409), and delete.
 
@@ -47,7 +47,7 @@ The demo dashboard uses 26 students from the same model and is labelled "Simulat
 
 ## Privacy
 
-- No accounts. Students enter a nickname; no real names or emails are needed.
+- No accounts. Students enter a nickname and are asked not to use a real name or email.
 - Practice mode sends nothing.
 - A class is protected by a teacher key that is shown once and stored on the server only as a SHA-256 hash (the teacher's own browser also keeps it, so the dashboard reopens).
 - The teacher can delete the class and all its responses at any time.

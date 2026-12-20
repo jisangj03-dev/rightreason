@@ -11,15 +11,15 @@ export function renderResults(answers, el) {
   const held = Object.entries(p.held);
   el.innerHTML = `
     <h1>Your reasoning check</h1>
-    <p class="lead">Two scores. The first is what a normal quiz would give you. The second only counts an answer when your reason was right too.</p>
+    <p class="lead">Two scores. The first is what a normal quiz would give you. The second only counts an answer when your reason was right too.${p.listed < p.total ? ` Reasons you wrote in your own words are left out of it (${p.total - p.listed} of ${p.total}).` : ""}</p>
     <div class="scores">
       <div class="score"><div class="muted">Answer-only score</div><div class="n">${p.answerOnly} / ${p.total}</div><div class="bar"><i style="width:${pct(p.pctAnswer)}"></i></div></div>
-      <div class="score reason"><div class="muted">Reason-aware score</div><div class="n">${p.reasonAware} / ${p.total}</div><div class="bar"><i style="width:${pct(p.pctReason)}"></i></div></div>
+      <div class="score reason"><div class="muted">Reason-aware score</div><div class="n">${p.reasonAware} / ${p.listed}</div><div class="bar"><i style="width:${pct(p.pctReason)}"></i></div></div>
     </div>
     ${hidden.length ? `<p><strong>${hidden.length} of your right answers rested on a reason that doesn't hold up.</strong> This is the most useful thing the check can show you: those ideas could trip you up on the next, slightly different question.</p>` : `<p>Every right answer you gave came with a sound reason.</p>`}
     ${held.length ? `<h2>Ideas worth re-checking</h2><div class="tags">${held.map(([t, ids]) => `
       <div class="card"><h3>${esc(TAGS[t].name)}</h3>
-        <p class="muted small">You chose this idea with confidence on: ${ids.map((id) => esc(ITEMS.find((i) => i.id === id).title)).join(", ")}</p>
+        <p class="muted small">You chose this idea with confidence on: ${ids.map((id) => esc(ITEMS.find((i) => i.id === id).title)).join(", ")}${p.confirmed.includes(t) ? ". You picked it on more than one question, so it is likely a real belief, not a one-off." : ""}</p>
         <p>${esc(TAGS[t].nudge)}</p></div>`).join("")}</div>` : ""}
     <h2>Question by question</h2>
     <div class="review">${p.rows.map((x) => `
@@ -58,14 +58,16 @@ export function renderDashboard(responses, el) {
     const rows = all.filter((x) => x.tag === t && x.c >= HIGH_CONFIDENCE_FROM);
     const students = new Set(people.filter((x) => x.p.held[t]).map((x) => x.name)).size;
     const masked = rows.filter((x) => x.a === x.item.correct).length;
-    return { t, students, masked, uses: rows.length };
+    const confirmed = people.filter((x) => x.p.confirmed.includes(t)).length;
+    return { t, students, masked, confirmed, uses: rows.length };
   }).filter((x) => x.students).sort((a, b) => b.students - a.students || b.masked - a.masked);
 
   const perItem = ITEMS.map((it) => {
     const rows = all.filter((x) => x.item.id === it.id);
     const ok = rows.filter((x) => x.a === it.correct).length;
     const solid = rows.filter((x) => x.cat === "solid" || x.cat === "fragile").length;
-    return { it, ok, solid, gap: ok - solid };
+    const okListed = rows.filter((x) => x.a === it.correct && x.r !== -1).length;
+    return { it, ok, solid, gap: okListed - solid };
   });
   const worstItem = [...perItem].sort((a, b) => b.gap - a.gap)[0];
   const focus = tags.slice(0, 2);
@@ -82,7 +84,7 @@ export function renderDashboard(responses, el) {
 
     <h2>Plan for the next lesson</h2>
     <div class="card plan"><ol>
-      ${focus.map((f) => `<li><strong>${esc(TAGS[f.t].name)}</strong> — ${f.students} of ${n} students${f.masked ? `, ${f.masked} times behind a right answer` : ""}.<br><span class="muted">${esc(TAGS[f.t].belief)}</span><br>${esc(TAGS[f.t].move)}</li>`).join("")}
+      ${focus.map((f) => `<li><strong>${esc(TAGS[f.t].name)}</strong> — ${f.students} of ${n} students${f.confirmed ? ` (${f.confirmed} confirmed on a second question)` : ""}${f.masked ? `, ${f.masked} times behind a right answer` : ""}.<br><span class="muted">${esc(TAGS[f.t].belief)}</span><br>${esc(TAGS[f.t].move)}</li>`).join("")}
       ${worstItem && worstItem.gap > 0 ? `<li><strong>Re-open "${esc(worstItem.it.title)}"</strong> — ${worstItem.ok} students got it right but only ${worstItem.solid} for the right reason. Ask the class to argue for each reason before revealing the answer.</li>` : ""}
     </ol></div>
 
@@ -97,7 +99,8 @@ export function renderDashboard(responses, el) {
     <h2>Misconceptions in this class</h2>
     <div class="tags">${tags.map((x) => `
       <div class="card tagrow"><div><h3>${esc(TAGS[x.t].name)}</h3><div class="muted small">${esc(TAGS[x.t].belief)}</div></div><div class="count">${x.students} / ${n}</div>
-      ${x.masked ? `<div class="hiddenline">Hidden ${x.masked} times behind a right answer.</div>` : ""}</div>`).join("")}</div>
+      ${x.masked ? `<div class="hiddenline">Hidden ${x.masked} times behind a right answer.</div>` : ""}
+      ${x.confirmed ? `<div class="muted small">Confirmed for ${x.confirmed}: they chose this idea on a second question too.</div>` : ""}</div>`).join("")}</div>
 
     <h2>By question</h2>
     <div class="heat-wrap"><table class="matrix"><thead><tr><th>Question</th><th>Right answer</th><th>Right answer and reason</th></tr></thead>
