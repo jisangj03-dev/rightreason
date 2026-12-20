@@ -18,7 +18,7 @@ Each of the 8 questions has three steps:
 Answer, reason and confidence together put each response in one of seven groups: solid, fragile, hidden misconception, lucky guess, slip, misconception, gap. A normal quiz only sees right or wrong.
 
 - **Students** get two scores (answer-only vs reason-aware), the ideas worth re-checking, and the better reason for each question.
-- **Teachers** create a class, share a code, and get a dashboard: a plan for the next lesson (the two most-held ideas, each with a teaching move, and the question with the biggest gap between right answers and right reasons), a student-by-question heatmap, and how often each idea was hidden behind a right answer.
+- **Teachers** create a class, share a code, and get a dashboard: a plan for the next lesson (the two most-held ideas, each with a teaching move, and the question with the biggest gap between right answers and right reasons), a student-by-question heatmap, how often each idea was hidden behind a right answer, the reasons students wrote in their own words, and a CSV download of every answer.
 
 ## Research basis
 
@@ -56,7 +56,7 @@ The demo dashboard uses 26 students from the same model and is labelled "Simulat
 
 - Confidence is self-reported, and self-assessment is an imperfect signal (Lindsey & Nagel, 2015). A single rating covering both answer and reason can blur the categories; a four-tier version (separate confidence for answer and reason) is the next step.
 - 8 items cover one topic. The items have not been validated with real students yet.
-- Reasons are multiple choice, so a student whose idea is not listed has to pick the closest one.
+- If no listed reason fits, a student can write their own (up to 200 characters). The teacher reads it, but it is not scored or grouped.
 - One attempt per device per class is enforced only by the browser; the server rejects a repeated nickname in the same class.
 
 ## Run it yourself
