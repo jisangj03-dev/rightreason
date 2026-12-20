@@ -65,7 +65,7 @@ function question() {
   if (stage === 0) body = `<fieldset class="opts"><legend>${layers[0]}</legend>${pick("x", it.answers.map(esc), draft.a, order[it.id].a)}</fieldset>`;
   if (stage === 1) body = `<p class="locked">Your answer (locked): <strong>${esc(it.answers[draft.a])}</strong></p>
     <fieldset class="opts"><legend>Which reason is closest to your thinking?</legend>${pick("x", it.reasons.map((x) => esc(x.text)), draft.r, order[it.id].r)}
-    <label class="opt"><input type="radio" name="x" value="-1" ${draft.r === -1 ? "checked" : ""}><span>None of these is my reason. I'll write it:
+    <label class="opt own"><input type="radio" name="x" value="-1" ${draft.r === -1 ? "checked" : ""}><span>None of these is my reason. I'll write it:
       <textarea class="own-text" id="own" maxlength="${OWN_MAX}" aria-label="Your reason in your own words">${esc(draft.t || "")}</textarea></span></label></fieldset>`;
   if (stage === 2) body = `<p class="locked">Your answer: <strong>${esc(it.answers[draft.a])}</strong><br>Because: ${esc(draft.r === -1 ? draft.t : it.reasons[draft.r].text)}</p>
     <fieldset class="opts conf"><legend>${layers[2]}</legend>${pick("x", CONFIDENCE.map((c) => c.label), draft.c === undefined ? undefined : draft.c - 1)}</fieldset>`;
