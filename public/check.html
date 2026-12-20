@@ -30,7 +30,7 @@ const doneKey = (c) => `rr-sent-${c}`;
 function start() {
   app.innerHTML = `
     <h1 style="font-size:44px">Forces &amp; motion check</h1>
-    <p class="lead">8 questions, about 10 minutes. For each one you pick an answer, then the reason behind it, then how sure you are. There is no grade: the point is to find out how you're thinking.</p>
+    <p class="lead">8 questions. For each one you pick an answer, then the reason behind it, then how sure you are. There is no grade: the point is to find out how you're thinking.</p>
     <form id="f" class="card">
       <label class="field">Class code <span class="muted small">(leave empty to practise on your own)</span>
         <input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" value="${esc(code)}"></label>
