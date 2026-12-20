@@ -31,12 +31,16 @@ export function makeStudent(r, name) {
   return { name, held, know };
 }
 
+// Model parameters (modelling choices, not measurements). The headline numbers in sim/run.mjs
+// follow from these, which is why run.mjs also varies them.
+export const MODEL = { drive: 0.85, heldHigh: 0.78, guessHigh: 0.2 };
+
 // Generative model: a held misconception drives the reason; the answer follows the reason
 // most of the time; confidence is high for held beliefs and for real knowledge, low for guesses.
-export function respond(r, st, item) {
+export function respond(r, st, item, M = MODEL) {
   const mine = item.reasons.map((x, i) => [x, i]).filter(([x]) => x.tag && st.held.includes(x.tag));
   let ri, driven = null;
-  if (mine.length && r() < 0.85) {
+  if (mine.length && r() < M.drive) {
     const [x, i] = mine[pick(r, mine.length)];
     ri = i; driven = x.tag;
   } else if (r() < st.know) {
@@ -47,23 +51,24 @@ export function respond(r, st, item) {
   const guessing = driven === null && ri !== item.correctReason;
   const fit = item.reasons[ri].fits;
   const a = r() < (guessing ? 0.5 : 0.9) ? fit : pick(r, item.answers.length);
-  const highP = driven ? 0.78 : ri === item.correctReason ? 0.75 : 0.2;
+  const highP = driven ? M.heldHigh : ri === item.correctReason ? 0.75 : M.guessHigh;
   const c = r() < highP ? 3 + pick(r, 2) : 1 + pick(r, 2);
   return { item: item.id, a, r: ri, c, driven };
 }
 
-export function simulateClass(seed, n) {
+export function simulateClass(seed, n, M = MODEL) {
   const r = rng(seed);
   const out = [];
   for (let k = 0; k < n; k++) {
     const st = makeStudent(r, NAMES[k % NAMES.length] + (k >= NAMES.length ? ` ${Math.floor(k / NAMES.length) + 1}` : ""));
-    out.push({ student: st, answers: ITEMS.map((it) => respond(r, st, it)) });
+    out.push({ student: st, answers: ITEMS.map((it) => respond(r, st, it, M)) });
   }
   return out;
 }
 
 // Sanity check of the instrument against the simulation's own ground truth.
-export function evaluate(sim) {
+// twoTier: flag every tagged reason a student picked, ignoring confidence (a two-tier test).
+export function evaluate(sim, { twoTier = false } = {}) {
   let correctAnswers = 0, correctButWrongReason = 0, tp = 0, fp = 0, fn = 0;
   let sumAnswer = 0, sumReason = 0;
   for (const { student, answers } of sim) {
@@ -76,7 +81,7 @@ export function evaluate(sim) {
       }
     }
     // A tag is flagged when the student chose a reason with that tag at high confidence.
-    const flagged = new Set(Object.keys(p.held));
+    const flagged = twoTier ? new Set(p.rows.filter((x) => x.tag).map((x) => x.tag)) : new Set(Object.keys(p.held));
     for (const t of Object.keys(TAGS)) {
       const truth = student.held.includes(t);
       if (truth && flagged.has(t)) tp++;

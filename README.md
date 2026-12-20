@@ -12,7 +12,7 @@ Live: https://rightreason.musunsai.workers.dev
 Each of the 8 questions has three steps:
 
 1. **Answer**: pick an outcome.
-2. **Reason**: pick the reason closest to your thinking. Every wrong reason is tagged with a documented forces-and-motion misconception (impetus, heavier-falls-faster, bigger-object-pushes-harder, centrifugal force, and others).
+2. **Reason**: pick the reason closest to your thinking. Every wrong reason is tagged with a forces-and-motion misconception documented in the research literature (wording ours) (impetus, heavier-falls-faster, bigger-object-pushes-harder, centrifugal force, and others).
 3. **Confidence**: just guessing, not very sure, fairly sure, certain.
 
 Answer, reason and confidence together put each response in one of seven groups: solid, fragile, hidden misconception, lucky guess, slip, misconception, gap. A normal quiz only sees right or wrong.
@@ -27,25 +27,29 @@ Answer, reason and confidence together put each response in one of seven groups:
 - Three-tier tests (answer + reason + confidence) separate gaps in knowledge from misconceptions, which two-tier tests can overestimate (Peşman & Eryılmaz, 2010; Kaltakci Gurel, Eryılmaz & McDermott, 2015).
 - The misconception tags follow Halloun & Hestenes (1985) and the Force Concept Inventory (Hestenes, Wells & Swackhamer, 1992).
 
-## Simulation (not real students)
+## Checks (simulated data, not real students)
 
-`sim/run.mjs` checks the item bank and then runs a model of 2,000 **synthetic** students with known misconceptions. It tests whether the scoring recovers what was put in. It is not evidence about real learners.
+`node sim/run.mjs` is a pipeline check, not evidence about learning. It checks the item bank (one correct reason per item, a right-answer-wrong-reason option on every item, the correct reason never the longest), all seven categories, input validation, and then runs 2,000 **synthetic** students with known misconceptions to see whether the scoring recovers what was put in. Because the model was built for that purpose, the numbers describe the code, not classrooms.
 
 | Measure (simulated) | Result |
 |---|---|
-| Mean answer-only score | 59.2% |
+| Mean answer-only score | 60.7% |
 | Mean reason-aware score | 37.1% |
-| Right answers resting on a wrong reason | 37.2% |
+| Right answers resting on a wrong reason | 38.8% |
 | Misconception recall | 71.0% |
 | Misconception precision | 91.5% |
 
-The demo dashboard uses 26 students from the same model and is labelled "Simulated data".
+It also prints how the confidence tier's benefit shrinks when students who guess feel as sure as students who hold an idea (at the worst setting tested, the third tier no longer improves precision), and two test-wise strategies: answers and reasons are shuffled for each student, so "always pick the first reason" matches the correct reason about 26% of the time, and "always pick the longest reason" matches it on 0 of 8 items.
+
+`node sim/server.mjs` runs the real Worker against Node's built-in SQLite in place of D1 and checks the API rules: class creation, wrong or missing teacher key (403), unknown class (404), malformed attempts (400), a repeated nickname in one class (409), the 400-response cap (409), and delete.
+
+The demo dashboard uses 26 students from the same model and is labelled "Simulated data". With so few students its numbers differ from the 2,000-student run.
 
 ## Privacy
 
 - No accounts. Students enter a nickname; no real names or emails are needed.
 - Practice mode sends nothing.
-- A class is protected by a teacher key that is shown once and stored only as a SHA-256 hash.
+- A class is protected by a teacher key that is shown once and stored on the server only as a SHA-256 hash (the teacher's own browser also keeps it, so the dashboard reopens).
 - The teacher can delete the class and all its responses at any time.
 
 ## Limitations
@@ -53,6 +57,7 @@ The demo dashboard uses 26 students from the same model and is labelled "Simulat
 - Confidence is self-reported, and self-assessment is an imperfect signal (Lindsey & Nagel, 2015). A single rating covering both answer and reason can blur the categories; a four-tier version (separate confidence for answer and reason) is the next step.
 - 8 items cover one topic. The items have not been validated with real students yet.
 - Reasons are multiple choice, so a student whose idea is not listed has to pick the closest one.
+- One attempt per device per class is enforced only by the browser; the server rejects a repeated nickname in the same class.
 
 ## Run it yourself
 

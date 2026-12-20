@@ -63,6 +63,8 @@ export default {
       if (!exists) return json({ error: "Unknown class code." }, 404);
       const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM responses WHERE code = ?").bind(code).first();
       if (count.n >= 400) return json({ error: "This class is full." }, 409);
+      const dup = await env.DB.prepare("SELECT 1 FROM responses WHERE code = ? AND lower(nickname) = lower(?)").bind(code, nickname).first();
+      if (dup) return json({ error: "Someone in this class already used that nickname." }, 409);
       await env.DB.prepare("INSERT INTO responses (code, nickname, answers, created) VALUES (?, ?, ?, ?)")
         .bind(code, nickname, JSON.stringify(answers), Date.now()).run();
       return json({ ok: true });

@@ -75,7 +75,7 @@ export function renderDashboard(responses, el) {
       <div class="stat"><div class="muted small">Class reason-aware score</div><div class="n">${pct(meanR)}</div></div>
       <div class="stat"><div class="muted small">Right answers resting on a wrong reason</div><div class="n">${pct(wrongReasonShare)}</div></div>
     </div>
-    <p>A normal quiz would report <strong>${pct(meanA)}</strong>. Counting only answers backed by a sound reason, the class is at <strong>${pct(meanR)}</strong>. The ${hiddenCount} amber cells below are students who were right, confident, and reasoning from a misconception.</p>
+    <p>A normal quiz would report <strong>${pct(meanA)}</strong>. Counting only answers backed by a sound reason, the class is at <strong>${pct(meanR)}</strong>. The ${hiddenCount} amber cells below are answers that were right and confident but rested on a misconception.</p>
 
     <h2>Plan for the next lesson</h2>
     <div class="card plan"><ol>
@@ -84,12 +84,12 @@ export function renderDashboard(responses, el) {
     </ol></div>
 
     <h2>Who thinks what</h2>
-    <p class="muted small">Each cell is one student on one question. Letters repeat the colour so the chart works without colour.</p>
+    <p class="muted small">Each cell is one student on one question. Letters repeat the colour so the chart works without colour. The last column is right answers / right answers with the right reason, out of 8.</p>
+    <div class="legend">${Object.keys(CATEGORIES).map((c) => `<span class="chip t-${CATEGORIES[c].tone}">${CATEGORIES[c].short} · ${CATEGORIES[c].label}</span>`).join("")}</div>
     <div class="heat-wrap"><table class="heat">
-      <thead><tr><th></th>${ITEMS.map((it) => `<th class="item" scope="col">${esc(it.title)}</th>`).join("")}<th>answer / reason</th></tr></thead>
+      <thead><tr><th></th>${ITEMS.map((it) => `<th class="item" scope="col">${esc(it.title)}</th>`).join("")}<th>right / right + reason</th></tr></thead>
       <tbody>${people.map((x) => `<tr><th scope="row" style="text-align:right">${esc(x.name)}</th>${x.p.rows.map((r) => `<td class="c t-${CATEGORIES[r.cat].tone}" title="${esc(x.name)} · ${esc(r.item.title)}: ${CATEGORIES[r.cat].label}${r.tag ? " (" + esc(TAGS[r.tag].name) + ")" : ""}">${CATEGORIES[r.cat].short}</td>`).join("")}<td class="sum">${x.p.answerOnly} / ${x.p.reasonAware}</td></tr>`).join("")}</tbody>
-    </table>
-    <div class="legend">${Object.keys(CATEGORIES).map((c) => `<span class="chip t-${CATEGORIES[c].tone}">${CATEGORIES[c].short} · ${CATEGORIES[c].label}</span>`).join("")}</div></div>
+    </table></div>
 
     <h2>Misconceptions in this class</h2>
     <div class="tags">${tags.map((x) => `

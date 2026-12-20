@@ -22,6 +22,10 @@ let nickname = "";
 let className = "";
 const answers = [];
 let i = 0, stage = 0, draft = {};
+// Each student sees answers and reasons in their own random order (fixed per question).
+const order = {};
+const shuffled = (n) => { const a = [...Array(n).keys()]; for (let k = n - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
+const doneKey = (c) => `rr-sent-${c}`;
 
 function start() {
   app.innerHTML = `
@@ -45,6 +49,7 @@ function start() {
       const r = await fetch(`/api/classes/${encodeURIComponent(code)}/public`);
       if (!r.ok) return (err.textContent = "That class code wasn't found. Check it with your teacher.");
       className = (await r.json()).name;
+      if (localStorage.getItem(doneKey(code))) return (err.textContent = "This device has already sent an attempt for this class. Ask your teacher if you need another go.");
     }
     question();
   };
@@ -52,13 +57,14 @@ function start() {
 
 function question() {
   const it = ITEMS[i];
-  const pick = (name, list, val) => list.map((t, k) => `
-    <label class="opt"><input type="radio" name="${name}" value="${k}" ${val === k ? "checked" : ""}><span>${t}</span></label>`).join("");
+  order[it.id] ||= { a: shuffled(it.answers.length), r: shuffled(it.reasons.length) };
+  const pick = (name, list, val, seq = list.map((_, k) => k)) => seq.map((k) => `
+    <label class="opt"><input type="radio" name="${name}" value="${k}" ${val === k ? "checked" : ""}><span>${list[k]}</span></label>`).join("");
   const layers = ["Your answer", "Why?", "How sure are you?"];
   let body = "";
-  if (stage === 0) body = `<fieldset class="opts"><legend>${layers[0]}</legend>${pick("x", it.answers.map(esc), draft.a)}</fieldset>`;
-  if (stage === 1) body = `<p class="locked">Your answer: <strong>${esc(it.answers[draft.a])}</strong></p>
-    <fieldset class="opts"><legend>Which reason is closest to your thinking?</legend>${pick("x", it.reasons.map((x) => esc(x.text)), draft.r)}</fieldset>`;
+  if (stage === 0) body = `<fieldset class="opts"><legend>${layers[0]}</legend>${pick("x", it.answers.map(esc), draft.a, order[it.id].a)}</fieldset>`;
+  if (stage === 1) body = `<p class="locked">Your answer (locked): <strong>${esc(it.answers[draft.a])}</strong></p>
+    <fieldset class="opts"><legend>Which reason is closest to your thinking?</legend>${pick("x", it.reasons.map((x) => esc(x.text)), draft.r, order[it.id].r)}</fieldset>`;
   if (stage === 2) body = `<p class="locked">Your answer: <strong>${esc(it.answers[draft.a])}</strong><br>Because: ${esc(it.reasons[draft.r].text)}</p>
     <fieldset class="opts conf"><legend>${layers[2]}</legend>${pick("x", CONFIDENCE.map((c) => c.label), draft.c === undefined ? undefined : draft.c - 1)}</fieldset>`;
   const done = i * 3 + stage;
@@ -68,7 +74,7 @@ function question() {
     <div class="step">Question ${i + 1} of ${ITEMS.length} · step ${stage + 1} of 3</div>
     <p class="stem">${esc(it.stem)}</p>
     <form id="q">${body}
-      <div class="actions"><button class="btn ghost" type="button" id="back" ${i === 0 && stage === 0 ? "disabled" : ""}>Back</button>
+      <div class="actions"><button class="btn ghost" type="button" id="back" ${stage === 2 ? "" : "disabled"}>Back</button>
       <button class="btn" type="submit" id="next" disabled>${stage === 2 && i === ITEMS.length - 1 ? "See my results" : "Next"}</button></div></form>`;
   const form = document.getElementById("q");
   const next = document.getElementById("next");
@@ -76,14 +82,14 @@ function question() {
   form.onchange = sync; sync();
   form.querySelector("input:checked, input")?.focus();
   document.getElementById("back").onclick = () => {
-    if (stage > 0) stage--;
-    else { i--; draft = { ...answers.pop() }; stage = 2; }
+    // Answers lock once the reason step opens, so Back only returns from confidence to reason.
+    if (stage === 2) stage = 1;
     question();
   };
   form.onsubmit = (e) => {
     e.preventDefault();
     const v = Number(form.querySelector("input:checked").value);
-    if (stage === 0) { if (draft.a !== v) delete draft.r; draft.a = v; }
+    if (stage === 0) draft.a = v;
     if (stage === 1) draft.r = v;
     if (stage === 2) {
       draft.c = v + 1;
@@ -103,9 +109,11 @@ async function finish() {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nickname, answers }),
     }).catch(() => null);
     if (!r || !r.ok) {
-      app.innerHTML = `<p class="error">Your answers couldn't be sent to the class. Your results are below; tell your teacher.</p><div id="res"></div>`;
+      const why = r ? (await r.json().catch(() => ({}))).error : "";
+      app.innerHTML = `<p class="error">Your answers couldn't be sent to the class.${why ? " " + esc(why) : ""} Your results are below; tell your teacher.</p><div id="res"></div>`;
       return renderResults(answers, document.getElementById("res"));
     }
+    localStorage.setItem(doneKey(code), "1");
   }
   renderResults(answers, app);
   app.insertAdjacentHTML("beforeend", `<p style="margin-top:30px"><a class="btn ghost" href="/check.html">Start again</a></p>`);

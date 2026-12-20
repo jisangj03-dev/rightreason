@@ -84,8 +84,8 @@ export const ITEMS = [
     answers: ["It slows down and stops", "It stays the same", "It speeds up"],
     correct: 1,
     reasons: [
-      { text: "No horizontal force acts on it any more, so its velocity does not change.", tag: null, fits: 1 },
-      { text: "The force from the stick stays with the puck and keeps it moving.", tag: "impetus", fits: 1 },
+      { text: "With no force along the ice, nothing changes its speed.", tag: null, fits: 1 },
+      { text: "The force from the stick stays inside the puck and keeps it moving at the same speed.", tag: "impetus", fits: 1 },
       { text: "The force from the stick gradually runs out.", tag: "impetus", fits: 0 },
       { text: "Moving things naturally slow down, even when nothing acts on them.", tag: "forceVelocity", fits: 0 },
     ],
@@ -99,9 +99,9 @@ export const ITEMS = [
     correct: 2,
     reasons: [
       { text: "Gravity pulls on both balls with the same force.", tag: "sameGravity", fits: 2 },
-      { text: "The 5 kg ball is pulled 5 times as hard but has 5 times the mass, so both accelerate equally.", tag: null, fits: 2 },
+      { text: "Five times the pull acts on five times the mass, so both speed up equally.", tag: null, fits: 2 },
       { text: "Gravity pulls harder on heavier objects, so they fall faster.", tag: "heavierFaster", fits: 1 },
-      { text: "The lighter ball is easier to move, so it picks up speed faster.", tag: "heavierFaster", fits: 0 },
+      { text: "Heavier things do fall faster, but over only 2 m the difference is too small to notice.", tag: "heavierFaster", fits: 2 },
     ],
     correctReason: 1,
   },
@@ -112,7 +112,7 @@ export const ITEMS = [
     answers: ["The truck's force is bigger", "They are equal", "The car's force is bigger"],
     correct: 1,
     reasons: [
-      { text: "The two objects push on each other with equal and opposite forces in any interaction.", tag: null, fits: 1 },
+      { text: "In any interaction, each object pushes on the other equally hard.", tag: null, fits: 1 },
       { text: "The truck is heavier, so it pushes harder.", tag: "newton3", fits: 0 },
       { text: "The car is damaged more, so it must have received the bigger force.", tag: "newton3", fits: 0 },
       { text: "They are equal only because the car was not moving; if both moved, the faster one would push harder.", tag: "newton3", fits: 1 },
@@ -126,8 +126,8 @@ export const ITEMS = [
     answers: ["A straight line along the direction it was moving", "A straight line directly away from the centre", "It keeps curving for a while, then straightens out"],
     correct: 0,
     reasons: [
-      { text: "Once the string breaks there is no horizontal force, so it moves in a straight line in the direction it was already going.", tag: null, fits: 0 },
-      { text: "The centrifugal force flings it off in a straight line.", tag: "centrifugal", fits: 0 },
+      { text: "With no force left on it, it keeps going the way it was moving at that instant.", tag: null, fits: 0 },
+      { text: "The centrifugal force that was holding it out flings it off along a straight line.", tag: "centrifugal", fits: 0 },
       { text: "The centrifugal force pushes it outward from the centre.", tag: "centrifugal", fits: 1 },
       { text: "It still has some circular motion left over from being swung.", tag: "circularImpetus", fits: 2 },
     ],
@@ -140,7 +140,7 @@ export const ITEMS = [
     answers: ["Zero", "Downward, equal to its weight", "Upward"],
     correct: 0,
     reasons: [
-      { text: "Gravity pulls it down and the table pushes it up with an equal force, so they cancel.", tag: null, fits: 0 },
+      { text: "The table pushes up exactly as hard as gravity pulls down.", tag: null, fits: 0 },
       { text: "Objects that are not moving have no forces on them.", tag: "restForces", fits: 0 },
       { text: "Gravity pulls it down; the table just gets in the way and cannot push.", tag: "restForces", fits: 1 },
       { text: "The table is holding the book up, so the upward force must be bigger.", tag: "balance", fits: 2 },
@@ -154,7 +154,7 @@ export const ITEMS = [
     answers: ["The cable's force is bigger", "They are equal", "The cable's force is smaller"],
     correct: 1,
     reasons: [
-      { text: "Constant speed in a straight line means no acceleration, so the net force is zero.", tag: null, fits: 1 },
+      { text: "Steady speed means no acceleration, so the forces balance.", tag: null, fits: 1 },
       { text: "The cable force always equals the weight, whether the elevator is speeding up or not.", tag: "balance", fits: 1 },
       { text: "It is moving up, so the upward force has to win.", tag: "forceVelocity", fits: 0 },
     ],
@@ -167,8 +167,8 @@ export const ITEMS = [
     answers: ["There is none", "About 90% as strong as on the ground", "Only about 10% as strong as on the ground"],
     correct: 1,
     reasons: [
-      { text: "They float because they and the station are falling around Earth together; gravity is what keeps them in orbit.", tag: null, fits: 1 },
-      { text: "They float because the station's speed creates an outward force that cancels gravity.", tag: "centrifugal", fits: 1 },
+      { text: "They and the station are falling around Earth together; gravity keeps them in orbit.", tag: null, fits: 1 },
+      { text: "They float because the station's speed creates a real outward force on them, pushing away from Earth, that cancels gravity.", tag: "centrifugal", fits: 1 },
       { text: "They are far enough away that most of Earth's pull is gone.", tag: "spaceGravity", fits: 2 },
       { text: "Space has no air, and without air there is no gravity.", tag: "spaceGravity", fits: 0 },
     ],
@@ -181,7 +181,7 @@ export const ITEMS = [
     answers: ["It stays constant", "It keeps increasing", "It increases, then levels off"],
     correct: 1,
     reasons: [
-      { text: "A constant net force gives a constant acceleration, so the speed keeps rising.", tag: null, fits: 1 },
+      { text: "A steady force keeps adding speed at a steady rate.", tag: null, fits: 1 },
       { text: "The push builds up inside the cart, so it goes faster and faster.", tag: "impetus", fits: 1 },
       { text: "A constant force produces a constant speed.", tag: "forceVelocity", fits: 0 },
       { text: "It speeds up until it is moving as fast as the push can go.", tag: "forceVelocity", fits: 2 },

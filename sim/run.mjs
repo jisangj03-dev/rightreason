@@ -1,7 +1,7 @@
 // node sim/run.mjs — classifier self-check + simulation sanity check (SIMULATED data only).
 import assert from "node:assert/strict";
 import { ITEMS, ITEM_BY_ID, classify, validAnswers } from "../public/items.js";
-import { simulateClass, evaluate } from "../public/sim.js";
+import { simulateClass, evaluate, MODEL } from "../public/sim.js";
 
 // 1. Item bank integrity.
 for (const it of ITEMS) {
@@ -9,6 +9,8 @@ for (const it of ITEMS) {
   assert.equal(it.reasons[it.correctReason].fits, it.correct, `${it.id}: correct reason must fit correct answer`);
   assert.equal(it.reasons.filter((x) => x.tag === null).length, 1, `${it.id}: exactly one correct reason`);
   assert.ok(it.reasons.some((x) => x.tag && x.fits === it.correct), `${it.id}: needs a right-answer-wrong-reason option`);
+  const longest = Math.max(...it.reasons.map((x) => x.text.length));
+  assert.ok(it.reasons[it.correctReason].text.length < longest, `${it.id}: correct reason must not be the longest`);
 }
 
 // 2. All seven categories.
@@ -39,4 +41,29 @@ console.log("  right answers on wrong reason", pct(res.shareOfRightAnswersWithWr
 console.log("  misconception recall        ", pct(res.tagRecall));
 console.log("  misconception precision     ", pct(res.tagPrecision));
 assert.ok(res.meanReasonAware < res.meanAnswerOnly);
+
+// 5. The numbers above follow from MODEL. What the confidence tier adds, and how that
+// changes when students judge their own confidence badly (guessers who feel sure).
+console.log(`SIMULATION — two-tier (reason only) vs three-tier (reason + confidence); model ${JSON.stringify(MODEL)}`);
+console.log("  guessers sure | held sure | 2-tier prec | 3-tier prec | 2-tier recall | 3-tier recall");
+let prev = null;
+for (const [guessHigh, heldHigh] of [[0.2, 0.78], [0.4, 0.78], [0.6, 0.78], [0.2, 0.5], [0.6, 0.5]]) {
+  const sim = simulateClass(2026, 2000, { ...MODEL, guessHigh, heldHigh });
+  const two = evaluate(sim, { twoTier: true }), three = evaluate(sim);
+  console.log(`  ${pct(guessHigh).padStart(13)} | ${pct(heldHigh).padStart(9)} | ${pct(two.tagPrecision).padStart(11)} | ${pct(three.tagPrecision).padStart(11)} | ${pct(two.tagRecall).padStart(13)} | ${pct(three.tagRecall).padStart(13)}`);
+  assert.ok(three.tagRecall <= two.tagRecall, "the confidence filter can only drop flags");
+  if (guessHigh === 0.2 && heldHigh === 0.78) assert.ok(three.tagPrecision > two.tagPrecision);
+  if (prev && heldHigh === prev.heldHigh) assert.ok(three.tagPrecision < prev.prec, "worse calibration, less gain");
+  prev = { heldHigh, prec: three.tagPrecision };
+}
+console.log("  -> the confidence tier only helps while students who guess feel less sure than students who hold an idea");
+// 6. Test-wise students who never read the physics. Options are shuffled per student
+// (check.html), so "always pick the first reason" lands on the correct one by chance only;
+// "always pick the longest reason" never does, because of the length check in section 1.
+const byChance = ITEMS.reduce((s, it) => s + 1 / it.reasons.length, 0) / ITEMS.length;
+const byLength = ITEMS.filter((it) => { const L = it.reasons.map((x) => x.text.length); return L.indexOf(Math.max(...L)) === it.correctReason; }).length;
+console.log("TEST-WISE CHECK — strategies that ignore the content");
+console.log("  always first reason (shuffled):", pct(byChance), "of correct reasons expected");
+console.log("  always longest reason          :", byLength, "of", ITEMS.length);
+assert.equal(byLength, 0);
 console.log("all checks passed");
