@@ -190,6 +190,7 @@ export const ITEMS = [
   },
 ];
 
+export const OWN_MAX = 200;
 export const ITEM_BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 
 export const CATEGORIES = {
@@ -200,10 +201,13 @@ export const CATEGORIES = {
   slip:       { label: "Slip",                  short: "P", tone: "okay", text: "Right reason, wrong answer. Usually a misread or a careless pick." },
   misconception: { label: "Confident misconception", short: "M", tone: "bad", text: "Wrong answer from a wrong reason, held with confidence." },
   gap:        { label: "Gap",                   short: "G", tone: "gap", text: "Wrong answer and reason, low confidence. Not yet taught or not yet learned." },
+  own:        { label: "Own words",             short: "O", tone: "own", text: "None of the listed reasons fitted, so the reason is in the student's own words. A teacher reads it; it is not scored." },
 };
 
 // One response = { item, a, r, c }: answer index, reason index, confidence 1-4.
+// r = -1 means "my reason isn't listed"; the student's words are in t.
 export function classify(item, { a, r, c }) {
+  if (r === -1) return "own";
   const ansOk = a === item.correct;
   const rsnOk = r === item.correctReason;
   const high = c >= HIGH_CONFIDENCE_FROM;
@@ -218,7 +222,7 @@ export function profile(answers) {
   const rows = answers.map((x) => {
     const item = ITEM_BY_ID[x.item];
     const cat = classify(item, x);
-    const tag = item.reasons[x.r].tag;
+    const tag = x.r >= 0 ? item.reasons[x.r].tag : null;
     return { ...x, item, cat, tag };
   });
   const n = rows.length || 1;
@@ -239,9 +243,11 @@ export function validAnswers(list) {
     if (!item || seen.has(item.id)) return null;
     const { a, r, c } = x;
     if (![a, r, c].every(Number.isInteger)) return null;
-    if (a < 0 || a >= item.answers.length || r < 0 || r >= item.reasons.length || c < 1 || c > 4) return null;
+    if (a < 0 || a >= item.answers.length || r < -1 || r >= item.reasons.length || c < 1 || c > 4) return null;
+    const t = r === -1 ? String(x.t ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, OWN_MAX) : "";
+    if (r === -1 && !t) return null;
     seen.add(item.id);
-    out.push({ item: item.id, a, r, c });
+    out.push(r === -1 ? { item: item.id, a, r, c, t } : { item: item.id, a, r, c });
   }
   return out;
 }

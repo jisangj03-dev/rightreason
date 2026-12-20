@@ -40,6 +40,10 @@ assert.equal((await call("GET", "/api/classes/ZZZZZZ/public")).status, 404);
 assert.equal((await call("POST", `/api/classes/${code}/responses`, { nickname: "Ari", answers: attempt })).status, 200);
 assert.equal((await call("POST", `/api/classes/${code}/responses`, { nickname: "ari", answers: attempt })).status, 409); // same nickname twice
 assert.equal((await call("POST", `/api/classes/${code}/responses`, { nickname: "Bea", answers: attempt.slice(1) })).status, 400);
+// "My reason isn't listed" (r = -1) needs the student's own words; it is stored, trimmed and capped.
+const own = (t) => attempt.map((x, i) => (i === 0 ? { ...x, r: -1, t } : x));
+assert.equal((await call("POST", `/api/classes/${code}/responses`, { nickname: "Dee", answers: own("" ) })).status, 400);
+assert.equal((await call("POST", `/api/classes/${code}/responses`, { nickname: "Dee", answers: own("  it keeps going " + "x".repeat(300)) })).status, 200);
 assert.equal((await call("POST", `/api/classes/${code}/responses`, { nickname: "", answers: attempt })).status, 400);
 assert.equal((await call("POST", "/api/classes/ZZZZZZ/responses", { nickname: "Cal", answers: attempt })).status, 404);
 
@@ -49,11 +53,15 @@ assert.equal((await call("GET", `/api/classes/${code}`)).status, 403);
 assert.equal((await call("DELETE", `/api/classes/${code}`, undefined, { "x-teacher-key": "wrong" })).status, 403);
 const read = await call("GET", `/api/classes/${code}`, undefined, { "x-teacher-key": key });
 assert.equal(read.status, 200);
-assert.equal(read.body.responses.length, 1);
-assert.equal(read.body.responses[0].nickname, "Ari");
+assert.equal(read.body.responses.length, 2);
+const dee = read.body.responses.find((x) => x.nickname === "Dee").answers[0];
+assert.equal(dee.r, -1);
+assert.equal(dee.t.length, 200);
+assert.ok(dee.t.startsWith("it keeps going"));
+assert.ok(read.body.responses.some((x) => x.nickname === "Ari"));
 
 // A class holds at most 400 attempts.
-for (let i = 1; i < 400; i++) db.prepare("INSERT INTO responses (code, nickname, answers, created) VALUES (?, ?, ?, ?)").run(code, "s" + i, "[]", i);
+for (let i = 2; i < 400; i++) db.prepare("INSERT INTO responses (code, nickname, answers, created) VALUES (?, ?, ?, ?)").run(code, "s" + i, "[]", i);
 assert.equal((await call("POST", `/api/classes/${code}/responses`, { nickname: "Late", answers: attempt })).status, 409);
 
 // Delete removes the class and every response.

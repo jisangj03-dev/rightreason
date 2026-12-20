@@ -12,7 +12,7 @@
   <main id="app"></main>
 </div>
 <script type="module">
-import { ITEMS, CONFIDENCE } from "/items.js";
+import { ITEMS, CONFIDENCE, OWN_MAX } from "/items.js";
 import { renderResults, esc } from "/ui.js";
 
 const app = document.getElementById("app");
@@ -64,8 +64,10 @@ function question() {
   let body = "";
   if (stage === 0) body = `<fieldset class="opts"><legend>${layers[0]}</legend>${pick("x", it.answers.map(esc), draft.a, order[it.id].a)}</fieldset>`;
   if (stage === 1) body = `<p class="locked">Your answer (locked): <strong>${esc(it.answers[draft.a])}</strong></p>
-    <fieldset class="opts"><legend>Which reason is closest to your thinking?</legend>${pick("x", it.reasons.map((x) => esc(x.text)), draft.r, order[it.id].r)}</fieldset>`;
-  if (stage === 2) body = `<p class="locked">Your answer: <strong>${esc(it.answers[draft.a])}</strong><br>Because: ${esc(it.reasons[draft.r].text)}</p>
+    <fieldset class="opts"><legend>Which reason is closest to your thinking?</legend>${pick("x", it.reasons.map((x) => esc(x.text)), draft.r, order[it.id].r)}
+    <label class="opt"><input type="radio" name="x" value="-1" ${draft.r === -1 ? "checked" : ""}><span>None of these is my reason. I'll write it:
+      <textarea class="own-text" id="own" maxlength="${OWN_MAX}" aria-label="Your reason in your own words">${esc(draft.t || "")}</textarea></span></label></fieldset>`;
+  if (stage === 2) body = `<p class="locked">Your answer: <strong>${esc(it.answers[draft.a])}</strong><br>Because: ${esc(draft.r === -1 ? draft.t : it.reasons[draft.r].text)}</p>
     <fieldset class="opts conf"><legend>${layers[2]}</legend>${pick("x", CONFIDENCE.map((c) => c.label), draft.c === undefined ? undefined : draft.c - 1)}</fieldset>`;
   const done = i * 3 + stage;
   app.innerHTML = `
@@ -78,8 +80,14 @@ function question() {
       <button class="btn" type="submit" id="next" disabled>${stage === 2 && i === ITEMS.length - 1 ? "See my results" : "Next"}</button></div></form>`;
   const form = document.getElementById("q");
   const next = document.getElementById("next");
-  const sync = () => (next.disabled = !form.querySelector("input:checked"));
-  form.onchange = sync; sync();
+  const own = document.getElementById("own");
+  const sync = () => {
+    const v = form.querySelector("input:checked")?.value;
+    next.disabled = !v || (v === "-1" && !own.value.trim());
+  };
+  form.onchange = sync; form.oninput = sync; sync();
+  // Typing your own reason selects that option.
+  own?.addEventListener("focus", () => { form.querySelector('input[value="-1"]').checked = true; sync(); });
   form.querySelector("input:checked, input")?.focus();
   document.getElementById("back").onclick = () => {
     // Answers lock once the reason step opens, so Back only returns from confidence to reason.
@@ -90,10 +98,10 @@ function question() {
     e.preventDefault();
     const v = Number(form.querySelector("input:checked").value);
     if (stage === 0) draft.a = v;
-    if (stage === 1) draft.r = v;
+    if (stage === 1) { draft.r = v; draft.t = v === -1 ? own.value.trim().slice(0, OWN_MAX) : undefined; }
     if (stage === 2) {
       draft.c = v + 1;
-      answers.push({ item: it.id, a: draft.a, r: draft.r, c: draft.c });
+      answers.push(draft.r === -1 ? { item: it.id, a: draft.a, r: -1, c: draft.c, t: draft.t } : { item: it.id, a: draft.a, r: draft.r, c: draft.c });
       draft = {}; stage = 0; i++;
       return i === ITEMS.length ? finish() : question();
     }

@@ -27,7 +27,7 @@ export function renderResults(answers, el) {
         <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap"><h3>${esc(x.item.title)}</h3>${chip(x.cat)}</div>
         <dl>
           <dt>Your answer</dt><dd>${esc(x.item.answers[x.a])} ${x.a === x.item.correct ? '<span class="mark-ok">right</span>' : '<span class="mark-no">not quite</span>'}</dd>
-          <dt>Your reason</dt><dd>${esc(x.item.reasons[x.r].text)} ${x.r === x.item.correctReason ? '<span class="mark-ok">sound</span>' : '<span class="mark-no">doesn\'t hold</span>'}</dd>
+          <dt>Your reason</dt><dd>${x.r === -1 ? `“${esc(x.t)}” <span class="muted">(your own words: not scored, your teacher reads it)</span>` : `${esc(x.item.reasons[x.r].text)} ${x.r === x.item.correctReason ? '<span class="mark-ok">sound</span>' : '<span class="mark-no">doesn\'t hold</span>'}`}</dd>
           <dt>Confidence</dt><dd>${esc(CONFIDENCE[x.c - 1].label)}</dd>
           ${x.r !== x.item.correctReason || x.a !== x.item.correct ? `<dt>Better</dt><dd>${esc(x.item.answers[x.item.correct])}. ${esc(x.item.reasons[x.item.correctReason].text)}</dd>` : ""}
         </dl>
@@ -48,7 +48,9 @@ export function renderDashboard(responses, el) {
   const all = people.flatMap((x) => x.p.rows);
   const right = all.filter((x) => x.a === x.item.correct);
   const hiddenCount = all.filter((x) => x.cat === "hidden").length;
-  const wrongReasonShare = right.length ? right.filter((x) => x.r !== x.item.correctReason).length / right.length : 0;
+  const rightListed = right.filter((x) => x.r !== -1);
+  const wrongReasonShare = rightListed.length ? rightListed.filter((x) => x.r !== x.item.correctReason).length / rightListed.length : 0;
+  const ownRows = people.flatMap((x) => x.p.rows.filter((r) => r.r === -1).map((r) => ({ ...r, name: x.name })));
 
   // Misconceptions: number of students who chose the tagged reason with high confidence,
   // and how many of those times the answer was still right (invisible to answer-only marking).
@@ -69,6 +71,7 @@ export function renderDashboard(responses, el) {
   const focus = tags.slice(0, 2);
 
   el.innerHTML = `
+    <p style="margin:0 0 14px"><button class="btn ghost" type="button" id="csv">Download all answers (CSV)</button></p>
     <div class="stats">
       <div class="stat"><div class="muted small">Students</div><div class="n">${n}</div></div>
       <div class="stat"><div class="muted small">Class answer-only score</div><div class="n">${pct(meanA)}</div></div>
@@ -98,5 +101,24 @@ export function renderDashboard(responses, el) {
 
     <h2>By question</h2>
     <div class="heat-wrap"><table class="matrix"><thead><tr><th>Question</th><th>Right answer</th><th>Right answer and reason</th></tr></thead>
-      <tbody>${perItem.map((x) => `<tr><td>${esc(x.it.title)}</td><td>${x.ok} / ${n}</td><td>${x.solid} / ${n}</td></tr>`).join("")}</tbody></table></div>`;
+      <tbody>${perItem.map((x) => `<tr><td>${esc(x.it.title)}</td><td>${x.ok} / ${n}</td><td>${x.solid} / ${n}</td></tr>`).join("")}</tbody></table></div>
+
+    <h2>Reasons in students' own words</h2>
+    ${ownRows.length ? `<p class="muted small">These students said none of the listed reasons fitted. Read them: a new reason that keeps coming up is a new option for the question.</p>
+    <div class="card"><dl>${ITEMS.map((it) => ownRows.filter((x) => x.item.id === it.id)).filter((g) => g.length).map((g) => `<dt>${esc(g[0].item.title)}</dt>${g.map((x) => `<dd>${esc(x.name)}: “${esc(x.t)}” <span class="muted small">(answer: ${esc(x.item.answers[x.a])})</span></dd>`).join("")}`).join("")}</dl></div>`
+    : `<p class="muted small">Nobody needed to write their own reason yet.</p>`}`;
+  el.querySelector("#csv").onclick = () => downloadCsv(people);
+}
+
+// One row per student per question, for a gradebook or a spreadsheet.
+function downloadCsv(people) {
+  // Quote every cell; a leading = + - @ is defused so a spreadsheet never runs student text as a formula.
+  const cell = (v) => `"${String(v ?? "").replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
+  const head = ["nickname", "question", "answer", "answer_right", "reason", "reason_right", "confidence", "category", "misconception"];
+  const lines = people.flatMap((x) => x.p.rows.map((r) => [x.name, r.item.title, r.item.answers[r.a], r.a === r.item.correct ? "yes" : "no",
+    r.r === -1 ? `own words: ${r.t}` : r.item.reasons[r.r].text, r.r === -1 ? "not scored" : r.r === r.item.correctReason ? "yes" : "no",
+    CONFIDENCE[r.c - 1].label, CATEGORIES[r.cat].label, r.tag ? TAGS[r.tag].name : ""].map(cell).join(",")));
+  const blob = new Blob(["\ufeff" + [head.join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "rightreason-answers.csv" });
+  a.click(); URL.revokeObjectURL(a.href);
 }
