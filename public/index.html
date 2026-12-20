@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RightReason — find the right answers given for the wrong reason</title>
+<meta name="description" content="A three-tier forces-and-motion check that separates real understanding from right answers built on misconceptions.">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><a class="brand" href="/">Right<b>Reason</b></a>
+    <nav class="top"><a href="/check.html">Take the check</a><a href="/teacher.html">Teachers</a><a href="/teacher.html?demo=1">Demo class</a></nav></header>
+
+  <h1>Right answer.<br>Wrong reason.</h1>
+  <p class="lead">A multiple-choice quiz can't tell a student who understands Newton's laws from one who picked the right letter with a misconception behind it. RightReason asks three things per question: the answer, the reason, and how sure you are. Then it shows teachers which "correct" answers are hiding a wrong idea.</p>
+  <p style="display:flex;gap:10px;flex-wrap:wrap;margin:26px 0">
+    <a class="btn" href="/check.html">Try the 8-question check</a>
+    <a class="btn ghost" href="/teacher.html?demo=1">See a demo class</a>
+  </p>
+
+  <h2>One question, three layers</h2>
+  <div class="card narrow">
+    <p class="muted small" style="margin:0 0 6px">Example from the check</p>
+    <p style="margin:0 0 8px"><strong>A 1 kg ball and a 5 kg ball are dropped together. Which lands first?</strong></p>
+    <p style="margin:0">Suppose a student answers "same time". Asked why, they say <em>"gravity pulls on both with the same force."</em> Right answer, wrong physics: the 5 kg ball is pulled five times as hard. A normal quiz marks that student correct. RightReason flags it amber.</p>
+  </div>
+
+  <h2>Seven outcomes instead of two</h2>
+  <table class="matrix">
+    <thead><tr><th>Answer</th><th>Reason</th><th>Confidence</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td>right</td><td>right</td><td>high</td><td><span class="chip t-good">Solid</span></td></tr>
+      <tr><td>right</td><td>right</td><td>low</td><td><span class="chip t-okay">Fragile</span> understanding that needs confirming</td></tr>
+      <tr><td>right</td><td>wrong</td><td>high</td><td><span class="chip t-hidden">Hidden misconception</span> invisible to answer-only marking</td></tr>
+      <tr><td>right</td><td>wrong</td><td>low</td><td><span class="chip t-okay">Lucky guess</span></td></tr>
+      <tr><td>wrong</td><td>right</td><td>any</td><td><span class="chip t-okay">Slip</span></td></tr>
+      <tr><td>wrong</td><td>wrong</td><td>high</td><td><span class="chip t-bad">Confident misconception</span></td></tr>
+      <tr><td>wrong</td><td>wrong</td><td>low</td><td><span class="chip t-gap">Gap</span> in knowledge</td></tr>
+    </tbody>
+  </table>
+
+  <h2>How a class uses it</h2>
+  <div class="grid3">
+    <div class="card"><h3>1. Teacher makes a class</h3><p class="muted">No accounts. You get a six-letter join code and a private teacher key.</p></div>
+    <div class="card"><h3>2. Students take 8 questions</h3><p class="muted">About ten minutes, nickname only. Each student gets two scores and plain-language feedback on the ideas they should re-check.</p></div>
+    <div class="card"><h3>3. Teacher gets a lesson plan</h3><p class="muted">A student-by-question map, the misconceptions ranked by how many students hold them, and a classroom move for each.</p></div>
+  </div>
+
+  <footer>
+    Built for ConstructEd 2026, track "Understand and Diagnose". Three-tier diagnostic design follows the physics-education research on multi-tier tests and the Certainty of Response Index. Questions and wording are original. The demo class uses simulated students, not real learners.
+    <a href="https://github.com/jisangj03-dev/rightreason">Source on GitHub</a>.
+  </footer>
+</div>
+</body>
+</html>

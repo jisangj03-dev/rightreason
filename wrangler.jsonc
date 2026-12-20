@@ -1,0 +1,17 @@
+{
+  "name": "rightreason",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api", "/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rightreason",
+      "database_id": "ad4059d1-91f0-4330-9331-01b3093a2eee"
+    }
+  ]
+}

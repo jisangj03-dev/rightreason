@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS classes (
+  code TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  key_hash TEXT NOT NULL,
+  created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS responses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL REFERENCES classes(code) ON DELETE CASCADE,
+  nickname TEXT NOT NULL,
+  answers TEXT NOT NULL,
+  created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS responses_code ON responses(code);

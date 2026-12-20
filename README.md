@@ -1,0 +1,70 @@
+# RightReason
+
+**Right answer. Wrong reason.** A free, open-source three-tier diagnostic for forces and motion that shows a teacher which students got the right answer for the wrong reason, and which idea is behind it.
+
+Live: https://rightreason.musunsai.workers.dev
+
+- Student check: https://rightreason.musunsai.workers.dev/check
+- Demo teacher dashboard (simulated class): https://rightreason.musunsai.workers.dev/teacher?demo=1
+
+## What it does
+
+Each of the 8 questions has three steps:
+
+1. **Answer**: pick an outcome.
+2. **Reason**: pick the reason closest to your thinking. Every wrong reason is tagged with a documented forces-and-motion misconception (impetus, heavier-falls-faster, bigger-object-pushes-harder, centrifugal force, and others).
+3. **Confidence**: just guessing, not very sure, fairly sure, certain.
+
+Answer, reason and confidence together put each response in one of seven groups: solid, fragile, hidden misconception, lucky guess, slip, misconception, gap. A normal quiz only sees right or wrong.
+
+- **Students** get two scores (answer-only vs reason-aware), the ideas worth re-checking, and the better reason for each question.
+- **Teachers** create a class, share a code, and get a dashboard: a plan for the next lesson (the two most-held ideas, each with a teaching move, and the question with the biggest gap between right answers and right reasons), a student-by-question heatmap, and how often each idea was hidden behind a right answer.
+
+## Research basis
+
+- Two-tier diagnostic items (answer + reason) come from Treagust (1988).
+- Pairing an answer with a confidence rating to separate misconceptions from lack of knowledge comes from the Certainty of Response Index (Hasan, Bagayoko & Kelley, 1999). RightReason's four-level scale and its "fairly sure or certain" threshold are our own simplification, not the CRI's original scale.
+- Three-tier tests (answer + reason + confidence) separate gaps in knowledge from misconceptions, which two-tier tests can overestimate (Peşman & Eryılmaz, 2010; Kaltakci Gurel, Eryılmaz & McDermott, 2015).
+- The misconception tags follow Halloun & Hestenes (1985) and the Force Concept Inventory (Hestenes, Wells & Swackhamer, 1992).
+
+## Simulation (not real students)
+
+`sim/run.mjs` checks the item bank and then runs a model of 2,000 **synthetic** students with known misconceptions. It tests whether the scoring recovers what was put in. It is not evidence about real learners.
+
+| Measure (simulated) | Result |
+|---|---|
+| Mean answer-only score | 59.2% |
+| Mean reason-aware score | 37.1% |
+| Right answers resting on a wrong reason | 37.2% |
+| Misconception recall | 71.0% |
+| Misconception precision | 91.5% |
+
+The demo dashboard uses 26 students from the same model and is labelled "Simulated data".
+
+## Privacy
+
+- No accounts. Students enter a nickname; no real names or emails are needed.
+- Practice mode sends nothing.
+- A class is protected by a teacher key that is shown once and stored only as a SHA-256 hash.
+- The teacher can delete the class and all its responses at any time.
+
+## Limitations
+
+- Confidence is self-reported, and self-assessment is an imperfect signal (Lindsey & Nagel, 2015). A single rating covering both answer and reason can blur the categories; a four-tier version (separate confidence for answer and reason) is the next step.
+- 8 items cover one topic. The items have not been validated with real students yet.
+- Reasons are multiple choice, so a student whose idea is not listed has to pick the closest one.
+
+## Run it yourself
+
+Cloudflare Workers + D1 (free tier).
+
+```sh
+npx wrangler d1 create rightreason        # put the id in wrangler.jsonc
+npx wrangler d1 execute rightreason --remote --file=schema.sql
+npx wrangler deploy
+node sim/run.mjs                          # item-bank checks + simulation
+```
+
+## License
+
+MIT
